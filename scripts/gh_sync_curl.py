@@ -28,7 +28,7 @@ API = "https://api.github.com"
 
 
 def curl_json(method, url, token, body=None, retries=4):
-    cmd = ["curl", "-s", "-S", "--max-time", "60", "-X", method,
+    cmd = ["curl", "-4", "-s", "-S", "--max-time", "60", "-X", method,
            "-H", f"Authorization: Bearer {token}",
            "-H", "Accept: application/vnd.github+json",
            "-H", "X-GitHub-Api-Version: 2022-11-28",
