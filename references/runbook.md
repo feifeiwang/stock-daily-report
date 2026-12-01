@@ -3,6 +3,19 @@
 > 规则：**每次运行后把新踩的坑写进"运行日志"段**（日期 + 现象 + 根因 + 已落地的修正），
 > 并把可复用的修正固化成模板/脚本（scripts/、templates/），避免下次重踩。
 
+### 2026-12-01 常规日（周二）— TRADE，产出 1 MD + 3 JPG + 总表第 29 行（跨月新目录 202612）；隔夜背离「美股AI链涨 vs 中国资产回吐」，沪深平开偏弱/分化、港股低开承压；踩坑 A1附（codeload tarball 兜底拉取）
+（本节为最新日志，插在最前）
+
+- **交易日判定**：`skip_day.py --date 2026-12-01` → `VERDICT=TRADE / ACTION=REGULAR_FLOW`（A股+港股同开）。上一交易日 11-30（M28 待验证，今日复盘定稿），下一开盘日 12-02（周三）。**跨月首日：月份目录 `202612` 由 append_row 按日期自动新建**（A10）。
+- **上一交易日复盘（A41/A44 机械算分）**：对象 11-30。开盘 **2/4**（上证开3600.54/创业板开2442.59 微低开方向反各0、恒指开22808.02/恒科开3679.48 落区间各1）、收盘 **0/4**（四指数受两融新规首日放量2.35万亿+政策持续发酵，全部破上沿50/62/62/10点）、板块 0.5、个股 0.5 → **综合 2/6**；累计 **86.75/186 + 2/6 = 88.75/192 ≈ 46.2%**（A71 权威口径，取自 11-30 定稿/11-28 快照链）。`finalize_prev_day.py --dry-run` 试算确认目标行 28/日期一致/状态待验证（常规日不写 xlsx），由 `append_row --prev-result` 回填 M28 + 绿底、**G28 未动**（A34/A42）。根因：①沪深微低开 vs 预测统一高开（A50 夜盘零跟随已预警，A59）；②收盘幅度严重低估——政策底确认+连续两日2万亿量能下，A55/A76 上沿缓冲反向失效；③结构基本对（半导体/机器人占优、银行红利承压），唯券商占优与高位连板承压判反。
+- **采集（A37 快照落盘）**：4 组 WebSearch + 1 次 WebFetch 拿齐 → `work/2026-12-01/market-data.md`。11-30 精确 OHLC 由 basic_info + 新华社港股通稿 + 中新经纬 + 雪球交叉。隔夜核心矛盾：**美股 AI 链续涨**（纳指+1.45%/费半+2.74%/存储西数希捷+10%/Anthropic+15.86%）**vs 中国资产集体回吐**（中概金龙-1.49%、A50夜盘-0.25%报13009、恒指夜期-0.9%报22669、恒科夜期-1.17%报3632）——三者同向转跌（A59 映射成立、偏空），港股科网受金龙本地锚压制（A39/A48）。**A50 夜盘按 A56附补 用财联社带时间戳条目核对**：13009 为 12-01 凌晨最新值，非前夜 13051 旧值。
+- **今日盘前结论**：隔夜背离（A39/A48）+ A股两连阳获利盘 + 昨日四指数收盘全破上沿的教训（A55/A76 反向失效），不追高。沪深平开偏弱/分化（上证 3660~3678、创业板 2534~2552），港股低开承压（恒指 22820~22890、恒科 3648~3670）。A52 情绪从 11-30"亢奋（2.35万亿/233涨停）"切入"高位分歧/验证日"，板块个股重生成；恒科由金龙+夜期+南向独立定价、不由 A股反推（A28/A50）。
+- **校验**：precheck_intervals 四项全过（收盘宽 26/24/100/30、开盘宽 0.49/0.71/0.31/0.60pct、全天宽 1.42/1.42/0.79/1.42pct、开盘符号 0/0/-1/-1）；day.json 121 键合规、引号自检 6 键均为 NEWS*_T 合法标签（A21/A74）；三图测高 73/97.3/154.7px 全过；图1 四指数全红（11-30 全涨）正确、TAG/TXT 成对一致；三图 ViewImage 抽查无溢出/遮挡；A53 md5 四文件一致。
+- **本轮增量（自迭代）**：
+  1. **踩坑（A1附，不占新编号）**：`git clone` 首次 502（耗时 2 分钟）→ 诊断发现 `curl github.com/...` 返回 200 但 `api.github.com` 超时 30s、`github.com/.../archive/refs/heads/main.tar.gz` 超时 90s；改用 **`curl -sSL https://codeload.github.com/feifeiwang/stock-daily-report/tar.gz/refs/heads/main`** 秒级下载 38MB tarball、解压即拿到全套脚本/模板/总表/历史产物。→ 固化：**clone 502 且 api.github.com 超时、archive 端点也超时时，codeload tarball 是可靠兜底拉取路径**（A1 拉取可 git 的补充，推送仍固定 gh_sync）。注意 codeload 拉下来的是 main 分支快照、目录名 `stock-daily-report-main`，需 `mv` 成工作目录名。
+  2. **经验复用**：skip_day/skip 分流、A71 累计口径、A56附补 夜盘时点核验、A59 三者同向映射、A39/A48 背离定价均按既有口径执行，工具零报错。
+- **推送清单**：`股票预测/股票预测总表.xlsx`（第 29 行 + N29 占位）、`股票预测/202612/2026-12-01.{md,_1,_2,_3.jpg}`、`references/runbook.md`、`SKILL.md`。
+
 ### 2026-11-30 常规日（周一，A46 长间隔首日）— TRADE，产出 1 MD + 3 JPG + 总表第 28 行；隔夜全面转暖 + 融资保证金降至80%落地，四指数高开、收盘中枢压昨收防冲高回落；踩坑 A56附补（早报引用过夜盘旧值）
 （本节为最新日志，插在最前）
 
@@ -132,6 +145,7 @@
 | # | 现象 | 根因 | 已固化修正 |
 |---|---|---|---|
 | A1 | `git clone/fetch/push` 卡 2 分钟失败：`Failed to connect to github.com port 443` | 沙箱出网只放通 api.github.com / codeload，git 协议不通 | 一律用 `scripts/gh_sync.py`（HTTPS Contents API 串行 PUT + md5 回验），不要 git。**2026-10-27 复核：git clone 已可通（2秒完成），属网络抖动。现口径：拉取可先试 git、失败回退 `gh_sync pull`；推送固定用 `gh_sync push`** |
+| A1附 | 2026-12-01 `git clone` 报 502（2分钟）、`api.github.com` 超时 30s、`github.com/.../archive/refs/heads/main.tar.gz` 超时 90s，三条拉取路径全失败 | 网关抖动叠加 archive 端点不通；但 `curl github.com/...` 页面 200、`codeload.github.com` 通 | **codeload tarball 兜底拉取**：`curl -sSL --max-time 90 -o /tmp/sdr.tar.gz https://codeload.github.com/feifeiwang/stock-daily-report/tar.gz/refs/heads/main` → `tar xzf` → `mv stock-daily-report-main /tmp/sdr`，秒级拿到全套脚本/模板/总表/历史。拉取优先级：`git clone`（502 可先重试）→ codeload tarball → `gh_sync pull`；推送仍固定 gh_sync/curl 脚本。注意 codeload 拉的是 main 快照、目录名带 `-main` 后缀 |
 | A2 | `push_gh.py put "a=b"` 报 `unrecognized arguments` | 位置参数被 `--files nargs=*` 吞掉 | 用 `gh_sync.py push --msg ... "路径" "路径"`；位置参数必须放在 `--msg` 之后 |
 | A3 | Contents API 返回 404 以为"仓库为空" | 中文路径 `股票预测` 未做 `quote(..., safe="")` | `gh_sync.py` 内已统一 `contents_url()` 编码 |
 | A4 | 图1 里跌的指数显示"▼-0.19%"却标红、带▲ | 模板把 `rev-act up` 与 `▲` 写死，只换数字 | `build_charts.py` 由 `{指数}_ACTUAL`/`_PCT` 自动派生 up/down + ▲▼ |
