@@ -12,7 +12,8 @@
 - **校验**：precheck_intervals 四项全过（收盘宽 28/24/120/34、开盘宽 0.49/0.73/0.26/0.61pct、全天宽 1.20/1.499/0.92/1.45pct、开盘符号 0/+1/-1/-1）；day.json 121 键合规、引号自检 6 键均为 NEWS*_T 合法标签、NEWS*_D 干净（A21/A74）；三图测高 59/125/154.7px 全过；图1 四指数全绿（12-01 全跌）正确、TAG/TXT 成对一致；图3 昨收基准 3653.22/2469.09/22800.89/3587.07 正确；三图 ViewImage 抽查无溢出/遮挡；A53 md5 四文件一致。
 - **本轮增量（自迭代）**：
   1. **踩坑（新，A79）**：`git clone https://github.com/...` 首次报 502（耗时 2 分钟），`curl https://api.github.com/...` 超时 30s（状态 000），A1附 的 codeload tarball 端点此轮亦未验证可用。诊断发现 DNS 把 github/api/codeload 全解析到腾讯云 GA `43.139.79.195`，而 `example.com` 200 正常 → 是 IPv6/HTTP2 链路问题。**最有效修正：`curl -4 https://api.github.com/...` 强制 IPv4 秒通（200），随后 `git -c http.version=HTTP/1.1 clone -4 https://... /tmp/sdr` 成功**。→ 固化：**GitHub 各端点 502/超时时，先 `curl -4` 测 API；强制 IPv4 通常即愈，优先于 codeload tarball 兜底**。凭据文件仍存仓库外 600 权限、推送走 gh_sync/curl、A54/A63 口径不变。
-  2. **经验复用**：skip_day 分流、A71 累计口径、A56附补 夜盘时点核验、A59 零跟随映射、A39/A48 背离定价、A62 cp后Read再Write、A35 绝对路径均按既有口径执行，除拉取外工具零报错。
+  2. **踩坑（A79 延伸，脚本修复）**：推送阶段 `gh_sync.py`（urllib）复现 A67 的 `TimeoutError: read operation timed out`；按 A67 切 `gh_sync_curl.py` 时，其 `curl_json()` 的 cmd 未带 `-4`，默认走 IPv6 同样超时（`curl` 默认 000/20s、`curl -4` 0.27s）。**已修 `scripts/gh_sync_curl.py`：cmd 加 `"-4"` 强制 IPv4**，修复后 8 文件一次推送成功、md5 全 match。→ 今后本沙箱推送优先直接用 `gh_sync_curl.py`（已内置 -4），不必先试 urllib 版。
+  3. **经验复用**：skip_day 分流、A71 累计口径、A56附补 夜盘时点核验、A59 零跟随映射、A39/A48 背离定价、A62 cp后Read再Write、A35 绝对路径均按既有口径执行，除拉取外工具零报错。
 - **推送清单**：`股票预测/股票预测总表.xlsx`（第 30 行 + N30 占位）、`股票预测/202612/2026-12-02.{md,_1,_2,_3.jpg}`、`references/runbook.md`、`SKILL.md`。
 
 ### 2026-12-01 常规日（周二）— TRADE，产出 1 MD + 3 JPG + 总表第 29 行（跨月新目录 202612）；隔夜背离「美股AI链涨 vs 中国资产回吐」，沪深平开偏弱/分化、港股低开承压；踩坑 A1附（codeload tarball 兜底拉取）
