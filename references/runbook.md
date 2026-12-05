@@ -3,6 +3,20 @@
 > 规则：**每次运行后把新踩的坑写进"运行日志"段**（日期 + 现象 + 根因 + 已落地的修正），
 > 并把可复用的修正固化成模板/脚本（scripts/、templates/），避免下次重踩。
 
+### 2026-12-06 休市日（周日）— SKIP，未生成任何报告；SKIP_ONLY（12-04 已于昨日定稿）；两项增强：出图链路健康预检 + A46 周末消息面预取；A81附 拉取决策树补充
+
+（本节为最新日志，插在最前）
+
+- **交易日判定**：`skip_day.py --date 2026-12-06` → `2026-12-06 A股=休市 港股=休市（周末休市）` → `VERDICT=SKIP`，下一开盘日 **2026-12-07（周一，A股+港股同开）**；月份目录 `股票预测/202612` 已存在（复用）。
+- **幂等判定（A45）**：`PREV_MARKET_DAY=2026-12-04`，总表末行 `LAST_ROW=32`/`LAST_DATE=2026-12-04`/`LAST_M=已验证：开盘2.5/4；收盘1/4；板块0.5、个股0.5；综合2.75/6` → `FINALIZE_STATE=ALREADY_FINALIZED` → **`ACTION=SKIP_ONLY`**（昨日周六已做 FINALIZE_THEN_LOG 定稿 12-04，今日为连续休市日、末行已定稿）。
+- **产出边界**：不写 MD、不出三图、不新建总表行、不建日期文件、**总表零改动**（不调用 build_charts/append_row/finalize_prev_day）。推送清单**不带总表**。
+- **本轮增量（自迭代）**：
+  1. **踩坑（并入 A81，作 A81附，不占新号）**：开工 `curl -4 api.github.com`=000（百度=200，DNS 污染），DoH（doh.pub + dns.alidns.com 双源一致）查到本次真实 IP `github.com=57.155.223.240`/`api=20.205.243.168`/`codeload=20.205.243.165`/`raw=185.199.110.133`——与 12-05 记录的又漂移。写 hosts 后 `curl api`=200、`curl github.com 网页`=502，`git -c http.version=HTTP/1.1 clone -4` 仍 502（与昨日同），按 A1附 走 codeload tarball 一次成功（43MB）。→ A81 下补「A81附」：api=200 但 git clone 首次 502 就直接 codeload、不重试（每次省约 2 分钟）。已更新 SKILL.md 步骤 1、坑表 A81附。
+  2. **编号核查（A60）**：`next_exp_id.py` 报下一个可用新编号（本轮**按 A14 不认领**，坑点并入既有 A81 作 A81附）；历史预留编号不可动。注意：日志里若写出「下一个可用 Axx」字面量会被 `next_exp_id.py` 自指误识别为预留（A60 已记录的自指漂移），故此处只写结论不写编号字面，避免下次误报冲突告警。
+  3. **增强①出图链路健康预检**（A45 可选增强②）：`cp day_values.tpl.py` → make_day_json(chart) → build_charts，模板样例值三图 1080×1920、测高 59/140.8/154.7px 全过，确认本沙箱 weasyprint/中文字体/测高依赖齐全，周一 TRADE 日不会撞出图失败。三图只留 work 目录、不归档不推送。
+  4. **增强②A46 第二层预取**（A45 可选增强①，下一开盘日为长间隔首日）：2 组 WebSearch 拿齐美东 12-04 收盘 + 周末消息面（OpenAI/英伟达 AI 链抛售、非农转负但加息基准未松、国常会稳市滞后观点、纳指 23 小时交易制、CPI/美联储决议周），落盘 `work/2026-12-06/market-data.md`。含口径裁决表 + 周一交接清单，不评分不定稿不写总表。
+- **收尾**：`send_automation_result` 回报「今日休市未生成报告 + 下一开盘日 2026-12-07 周一」。
+
 ### 2026-12-05 休市日（周六）— SKIP，未生成任何报告；FINALIZE_THEN_LOG 定稿回填 12-04（综合 2.75/6）；固化 A82（产业级催化下 A50 零跟随不压制开盘方向）
 
 （本节为最新日志，插在最前）
@@ -222,6 +236,7 @@
 | A1附 | 2026-12-01 `git clone` 报 502（2分钟）、`api.github.com` 超时 30s、`github.com/.../archive/refs/heads/main.tar.gz` 超时 90s，三条拉取路径全失败 | 网关抖动叠加 archive 端点不通；但 `curl github.com/...` 页面 200、`codeload.github.com` 通 | **codeload tarball 兜底拉取**：`curl -sSL --max-time 90 -o /tmp/sdr.tar.gz https://codeload.github.com/feifeiwang/stock-daily-report/tar.gz/refs/heads/main` → `tar xzf` → `mv stock-daily-report-main /tmp/sdr`，秒级拿到全套脚本/模板/总表/历史。拉取优先级：`git clone`（502 可先重试）→ codeload tarball → `gh_sync pull`；推送仍固定 gh_sync/curl 脚本。注意 codeload 拉的是 main 快照、目录名带 `-main` 后缀 |
 | A79 | 2026-12-02 `git clone` 报 502（2分钟）、`curl https://api.github.com/...` 超时 30s（状态000），A1附 的 codeload 端点此轮亦不可靠 | DNS 把 github/api/codeload 全解析到腾讯云 GA `43.139.79.195`，而 `example.com` 200 正常——是 IPv6/HTTP2 链路问题，非凭据/仓库问题 | **强制 IPv4 是首选修复**：`curl -4 -s -o /dev/null -w "%{http_code}" https://api.github.com/repos/...` 若返回 200，则 `git -c http.version=HTTP/1.1 clone -4 https://github.com/feifeiwang/stock-daily-report.git /tmp/sdr` 秒级成功。拉取端点超时时**先跑 `curl -4` 测 API**——IPv4 强制通常即愈，优先于 A1附 codeload tarball 兜底。凭据仍存仓库外 600 文件、推送走 gh_sync/curl、A54/A63 口径不变 |
 | A81 | **GitHub DNS 污染的异常 IP 会漂移，A80 硬编码的 hosts IP 已失效**：2026-12-04 按 A80 用 `curl -4 https://api.github.com/...` 测仍返回 000（百度=200，确认 DNS 污染），但 DoH 查到真实 IP 已变——`github.com=20.6.7.17`、`api.github.com=20.205.243.168`、`codeload.github.com=20.205.243.165`、`raw.githubusercontent.com=185.199.109.133`（A80 记录的 `140.82.112.3` 只适用于 api 之外的旧解析）。若照抄 A80 旧 IP 写 hosts 会连错地址、继续超时 | A80 把某次 DoH 查到的 IP 当成固定值写死在 SKILL/日志里，但 Cloudflare/GA 的 anycast 解析会随时间变化；`curl -4` 强制 IPv4 只解决 IPv6/HTTP2 链路问题，连的若是被污染的错误 IP 依然超时 | **GitHub 端点超时先判 DNS 污染，再用 DoH 动态查当次真实 IP，绝不硬编码**：①`curl -s 'https://doh.pub/dns-query?name=api.github.com&type=A' -H 'accept: application/dns-json'`（分别查 github.com/api.github.com/codeload/raw，api 与 github 是不同 IP 不可混用）；②python `open('/etc/hosts','w')` 原地覆写写入**本次查到的** IP（bind mount，sed -i 报 busy），并同步 `~/.user_hosts`；③再 `curl https://api.github.com/...`=200 才 clone。本轮写对后 `git -c http.version=HTTP/1.1 clone` 秒级成功。另：`git clone` 没有 `--max-time` 参数（那是 curl 的），误用会打印帮助并不执行克隆。已更新 SKILL.md A80 条与执行清单步骤 1 |
+| A81附 | **DoH 写 hosts 后 api=200 但 git clone 仍 502，应跳过重试直接 codeload（2026-12-06）**：12-05/12-06 连续两日 `curl -4 api`=000 → DoH 查新 IP 写 hosts → `curl https://api.github.com/...`=200，但 `git -c http.version=HTTP/1.1 clone -4` **仍报 502**（github.com 网页端点与 api 端点状态不一致），两次均靠 codeload tarball 一次成功 | A81「写对 IP 后 clone 秒级成功」并非总成立；github.com 网页/git 传输端点与 api.github.com 走不同链路，api 通不代表 git 端点通；反复 clone 每次耗约 2 分钟 | **拉取决策树补充**：`curl -4 api`=200 且 `git -c http.version=HTTP/1.1 clone -4` 首次报 502 → **不做第二次 clone 尝试**，直接走 A1附 codeload tarball。已更新 SKILL.md 步骤 1 A81 条（并入 A81、不占新号，遵循 A14/A67附先例） |
 | A82 | **产业级催化下 A50 夜盘零跟随不压制开盘方向**：12-04 隔夜费半 +3.90%（闪迪+12%/海力士+6.88%/美光+5.78%/AMD+7.15%）明确产业催化，A股实际集体高开（上证+0.59%/创业板+0.79%），早报按 A59 给上证「平开偏弱」致开盘破上沿方向判反 | A59「A50 夜盘零跟随=领先偏空、次日平开偏弱/低开」只适用「指数级隔夜大涨、无个股产业催化」；费半/存储/新产业主线级别的强催化由产业映射主导开盘方向，A50 零跟随只预警日内承接 | ①隔夜有产业级强催化（费半单日≥+3%+存储链多股两位数涨幅或明确新主线）时，A股科技链开盘方向由产业映射主导、**不因 A50 零跟随压成平开偏弱/低开**；②A50 零跟随此时只用于判断日内承接不足→高开低走（收盘中枢压昨收、下沿留缓冲 A47/A61）；③四指数仍按 A28/A39 分别定价，恒指/恒科看金龙+夜期+南向；④宏观背离须传导到板块（本轮金银涨但美元105新高→黄金铜业回吐，A43附再验证）。已更新 SKILL.md 预测口径第 32 条 |
 | A2 | `push_gh.py put "a=b"` 报 `unrecognized arguments` | 位置参数被 `--files nargs=*` 吞掉 | 用 `gh_sync.py push --msg ... "路径" "路径"`；位置参数必须放在 `--msg` 之后 |
 | A3 | Contents API 返回 404 以为"仓库为空" | 中文路径 `股票预测` 未做 `quote(..., safe="")` | `gh_sync.py` 内已统一 `contents_url()` 编码 |
