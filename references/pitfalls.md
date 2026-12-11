@@ -125,3 +125,7 @@
 ## 2026-12-09 常规日新增经验
 
 51. **codeload 探测 000 是短超时假阴性，放宽超时重试即成功（A83）**：12-09 开工探测 `curl -4 api.github.com`=200、`curl codeload --max-time 15`=000、`baidu`=200、`git -c http.version=HTTP/1.1 clone -4` 报 502。把 codeload 下载超时从 15s 放宽到 `--max-time 120` 重试一次**立即成功（45MB）**——先前 15s 的 000 只是响应慢的假阴性，不是端点不可用。若照旧因一次 15s 的 000 就走 A80/A81 的 DoH 查 IP + 写 hosts 全套流程，会白耗大量 token 和时间。执行：拉取决策树 `curl -4 api`=200 且 `git clone` 首次 502 → 直接 codeload tarball；**codeload 探测 000 时先把 `--max-time` 放宽到 120 重试一次**，仍失败才走 DoH/hosts；绝不因一次短超时 000 判定 codeload 不可用。已同步 SKILL.md 步骤 1 与 runbook 坑表 A83。
+
+## 2026-12-12 休市日新增经验
+
+52. **PAT 尾部重复段致 401 Bad credentials，先查长度/重复再重试（A87）**：用户提供 fine-grained PAT（`github_pat_` 开头）转录到 600 文件时，**末尾 28 字符段被重复了一次**（121 字符，`...ENqC6` + `L6kHdv2GXkKaBSK4HFDFuogENqC6` 两遍），`gh_sync.py push` 首个文件即报 `401 Bad credentials`。GitHub fine-grained PAT 正常长度约 **93 字符**，明显偏长几乎必是转录重复。执行：推送报 401 时**不要反复重试、也不要怀疑网络/仓库权限**，先 `python3` 读文件打印长度 + 正则 `re.search(r'(.{15,60}?)\1$', tok)` 检测尾部重复段；命中就去掉重复段写到新 600 文件，用 `curl -H "Authorization: token ${TOK}" https://api.github.com/user` 验证 HTTP=200 且 login 正确再 push（本轮去重后 93 字符、login=feifeiwang、push md5 match）。**凭据值绝不打印到日志/命令参数/仓库**——只打印长度、前缀、HTTP 码、login。已同步 SKILL.md 步骤 9 与 runbook 坑表 A87。
