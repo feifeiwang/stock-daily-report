@@ -139,3 +139,7 @@
 ## 2026-12-18 常规日新增经验
 
 55. **地缘催化下黄金可与强美元同涨，不机械套用「避险≠买黄金」（A94）**：12-17 复盘发现早报按 A43附「强美元106.65+1月加息87.3%→贵金属承压」把 A股/港股黄金链均列为承压，但当日沙特吉赞电站遭胡塞袭击+伊朗油轮霍尔木兹触雷，地缘溢价推动 COMEX 黄金 +2.07%/白银 +4.41%，A股贵金属涨幅居前（紫金 +2.43%）、赤峰黄金H +4.28%——「避险≠买黄金」只在**无新增地缘催化、纯加息预期**组合下成立（11-06 那次无地缘催化、金价被下调，黄金股确实重挫）。执行：盘前若出现**地缘突发升级**（电站遇袭/油轮触雷/海峡封锁）推动 COMEX 金 +2% 级别上涨，黄金与强美元可同涨、黄金股顺势走强，不应机械沿用前一日「贵金属承压」结论；地缘溢价是独立于加息预期的新定价变量，须单独评估。已同步 SKILL.md 口径第 14 条（A43附边界）。
+
+## 2026-12-19 休市日新增经验
+
+56. **`gh_sync.py pull` 用 urllib 读超时卡死，改用 curl 直连 Contents API 逐文件拉取（A95）**：12-19 休市日开工按 A92 刷新远端总表/runbook，`gh_sync.py pull --repo-dir /tmp/sdr` 用 urllib 请求 Contents API，**连续 5 分钟无任何输出、卡死在读取响应**（`curl -4 api.github.com`=200、`curl /user`=200 均正常，纯 Python SSL 栈读卡死，同 A67 的 push 读超时根因）。`gh_sync_curl.py` 只覆盖 push（A67），**pull 无 curl 兜底**。执行：A92 刷新远端权威文件时若 `gh_sync.py pull` 卡死，不要反复重试（每次耗 5 分钟），直接用 curl 子进程逐文件拉取——`curl -s --max-time 60 -H "Authorization: token ${TOK}" https://api.github.com/repos/feifeiwang/stock-daily-report/contents/<urlquote路径>` → `json.loads(r.stdout)['content'].replace('\n','')` → `base64.b64decode` 写入本地目标路径。中文路径用 `urllib.parse.quote(path)` 编码（quote 默认不编码 `/`，正好保留目录分隔）。本轮一次拉齐总表(109160B)/runbook(413120B)/SKILL/pitfalls 四文件、md5 回验一致。凭据只走 repo 外 600 文件，绝不进命令参数/日志。已同步 SKILL.md 步骤 1。
