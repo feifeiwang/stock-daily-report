@@ -4,6 +4,11 @@
 
 本仓库既是一个 Agent Skill（`SKILL.md` + `references/`），也可以把 `scripts/` 当独立的图片生成工具使用。
 
+## 两次预测怎么做、怎么验证
+
+- **早报**预测当日四指数，**收盘前**仅在总表 N 列预测下一开盘日上证和恒生科技。两次都先读[涨跌预测与复盘](references/forecast-guide.md)，分别记录高开与收涨的概率、反证和数据截止时刻。
+- 在仓库根目录运行 `python3 scripts/direction_audit.py --repo . --by-index` 可只读复核已配对的早报与收盘前版本，需安装 openpyxl。原六项制综合得分继续保留，方向、覆盖率、区间、误差和概率另算。历史中点推算与新概率分开显示。
+
 ## 产出物
 
 累计总表固定为：
@@ -60,7 +65,7 @@
 ```text
 0 交易日检查   → python3 scripts/holidays.py（两地同休才跳过）
 1 拉最新       → python3 scripts/gh_sync.py pull --repo-dir <仓库目录>
-2 读历史       → 总表最后 5 行 + references/runbook.md
+2 读历史       → references/forecast-guide.md + 总表最后 5 行 + references/runbook.md
 3 采集核实     → 多源核验前一交易日收盘、隔夜期指/商品、资金与要闻
 4 写 MD        → 按 references/md-template.md
 5 填数据       → cp templates/day_template.json day.json，只改值
@@ -68,6 +73,7 @@
                  （自动做区间硬校验 / 测高 / PNG→JPG）
 7 写总表       → python3 scripts/append_row.py --repo <仓库> --data day.json --prev-result "..."
 8 归档         → 股票预测/YYYYMM/ 放 1 MD + 3 JPG
+8b 方向复盘    → python3 scripts/direction_audit.py --repo . --by-index
 9 推送         → python3 scripts/gh_sync.py push --msg "report: {日期}" <路径...>
 10 展示        → 三张 JPG + 四指数结论
 ```
