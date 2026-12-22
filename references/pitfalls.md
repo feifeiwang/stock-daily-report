@@ -149,3 +149,7 @@
 ## 2026-12-19 休市日新增经验
 
 56. **`gh_sync.py pull` 用 urllib 读超时卡死，改用 curl 直连 Contents API 逐文件拉取（A95）**：12-19 休市日开工按 A92 刷新远端总表/runbook，`gh_sync.py pull --repo-dir /tmp/sdr` 用 urllib 请求 Contents API，**连续 5 分钟无任何输出、卡死在读取响应**（`curl -4 api.github.com`=200、`curl /user`=200 均正常，纯 Python SSL 栈读卡死，同 A67 的 push 读超时根因）。`gh_sync_curl.py` 只覆盖 push（A67），**pull 无 curl 兜底**。执行：A92 刷新远端权威文件时若 `gh_sync.py pull` 卡死，不要反复重试（每次耗 5 分钟），直接用 curl 子进程逐文件拉取——`curl -s --max-time 60 -H "Authorization: token ${TOK}" https://api.github.com/repos/feifeiwang/stock-daily-report/contents/<urlquote路径>` → `json.loads(r.stdout)['content'].replace('\n','')` → `base64.b64decode` 写入本地目标路径。中文路径用 `urllib.parse.quote(path)` 编码（quote 默认不编码 `/`，正好保留目录分隔）。本轮一次拉齐总表(109160B)/runbook(413120B)/SKILL/pitfalls 四文件、md5 回验一致。凭据只走 repo 外 600 文件，绝不进命令参数/日志。已同步 SKILL.md 步骤 1。
+
+## 2026-12-23 常规日新增经验
+
+57. **夜盘快讯张冠李戴：把恒指夜期 22386 报成「富时A50期指连续夜盘收涨0.44%」（A99）**：12-23 凌晨财联社/每经AI快讯/界面/新浪7x24 多条「富时A50期指连续夜盘收涨0.44%，报22386点」，同日智通/财联社 03:01 则报「恒指夜期(12月)收报22386点，升99点或0.444%，高水155点」；真实 A50 夜盘为 **+0.24%/+0.25% 报 12708**（新浪 CHA50CFD 05:14:59=12708.27、同花顺与每经早参一致）。根因是快讯模板串行、品种标签与点位错配：22386 是 22000 量级的恒指夜期（现货 22230.68+高水155≈22386），A50 是 12000~13000 量级。执行：夜盘快讯点位一律三步校验——①点位量级（A50≈12000~13000 vs 恒指≈22000）②高水/基差自洽 ③≥2 权威行情源交叉；量级错位即判张冠李戴弃用，MD「数据来源」写明弃用链接。误用会把 A50 夜盘涨幅高估近一倍、在两者背离日判反 A股开盘方向。已同步 SKILL.md 步骤 3 与 runbook 坑表 A99。
