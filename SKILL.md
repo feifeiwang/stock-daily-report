@@ -99,8 +99,8 @@ feifeiwang/stock-daily-report
 | 5b | 复盘判定 | `{p}_TAG`（决定颜色）与 `{p}_TAG_TXT`（显示文案）**必须成对改**，否则出现"文案=部分、颜色=准确"。四项全准才 `tag-ok`（A22） |
 | 6 | 出三图 | `python3 work/{日期}/scripts/build_charts.py --data work/{日期}/day.json --out work/{日期}/` → 3 张 1080×1920 JPG（含区间硬校验 + 测高）；出图后**抽查图1配色，疑点先裁剪放大再改模板**（runbook A18）。**测高失败看行数不看字数**：brief 4 条总行数 ≈7 行是图1 的硬预算（A19）；区间排序按"收盘→开盘→全天"（开盘区间也有 ≤1% 隐性校验，A20） |
 | 7 | 写总表 | day.json 注入 `XLSX_*` 后：`python3 scripts/append_row.py --repo <仓库> --data work/{日期}/day.json --prev-result "上一日：开盘x/4；收盘y/4；综合n/6"`（**2026-11-04 起 `--prev-result` 只回填上一行 M 列状态、不再覆写上一行 G 列**——G 列语义是"该行自己的上一交易日结果"，新行 G 列由 `XLSX_PREV_RESULT` 提供，见 A34）；再补写第14列「收盘前预测下一交易日」占位（`vertical='top'` 字符串，别用未导入的常量） |
-| 8 | 归档 | 把 MD + 3 JPG 复制到 `<仓库>/股票预测/{YYYYMM}/`；**必须在所有编辑之后**，推送前按 A53 复核 work↔repo 的 MD 与三图 md5 |
-| 8b | 复盘方向 | 当期 MD 和总表均在仓库后运行 `python3 scripts/direction_audit.py --repo <仓库> --by-index`。加 `--since YYYY-MM-DD --until YYYY-MM-DD` 可单查最近已复盘目标日。比较两版时加 `--paired`，跳过占位与待核，异常写日志。 |
+| 8 | 归档 | **先 `mkdir -p <仓库>/股票预测/{YYYYMM}`（A100：稀疏 clone 下月份目录未检出，A10「自动生成」仅适用全量 clone）**，再把 MD + 3 JPG 复制到该目录；**必须在所有编辑之后**，推送前按 A53 复核 work↔repo 的 MD 与三图 md5 |
+| 8b | 复盘方向 | 当期 MD 和总表均在仓库后运行 `python3 scripts/direction_audit.py --repo <仓库> --by-index`。加 `--since YYYY-MM-DD --until YYYY-MM-DD` 可单查最近已复盘目标日。比较两版时加 `--paired`，跳过占位与待核，异常写日志。**A100：稀疏 clone 下历史 MD 未检出会误报大批「缺复盘或格式异常」**，须用 `--since/--until` 定向核查并在跑前把目标日 MD 从 `git show origin/main:<路径>` 或 `work/{日期}/prev_md.md` 临时放回月份目录、审完删除；或 clone 时 `git sparse-checkout set scripts references templates SKILL.md 股票预测` 包含历史 MD。 |
 | 9 | 推送 | `gh_sync.py push --msg "report: {日期}" <当日 5 个路径> <本次改动的 SKILL/references/scripts/templates>`（自带 md5 回验；token 走 `GH_TOKEN` 或 `--token-file`，**绝不写进仓库/命令参数/日志**）。**⚠️ A63：推送阶段不要再跑 `gh_sync.py pull`**——pull 按 size 覆盖，会冲掉已追加的总表行与 N 列；clone 已是最新，直接 push |
 | 10 | 展示 | present_files 三张 JPG；文字给四指数开盘/收盘区间结论 + 落点 + 失败项 |
 
