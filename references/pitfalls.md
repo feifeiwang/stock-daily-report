@@ -157,3 +157,8 @@
 ## 2026-12-24 常规日新增经验
 
 58. **稀疏 clone 下月份目录与历史 MD 未检出，归档 `cp` 失败、方向审计误报（A100）**：12-24 用 `--filter=blob:none --sparse` 只检出脚本/模板/总表，步骤 8 `cp` 到 `股票预测/202612/` 报 `No such file or directory`；步骤 8b 全量 `direction_audit.py --by-index` 报 20+ 行「缺复盘或格式异常」，实为历史 MD 未检出而非仓库缺失。执行：①归档前统一 `mkdir -p <仓库>/股票预测/{YYYYMM}`（A10 的"自动生成"只对全量 clone 成立），再 `cp` + `cmp` 核对；②稀疏 clone 下方向审计改 `--since/--until` 定向核查，跑前把目标日 MD 从 `git show origin/main:<路径>` 或 `work/{日期}/prev_md.md` 临时放回月份目录、审完删除，不把误报当历史数据损坏；③也可在 clone 时 `git sparse-checkout set scripts references templates SKILL.md 股票预测` 包含历史 MD。另复现 A62：`day_values.py` 部分读后用 Write 整文件覆盖报 `File has only been partially read`，直接一次性 heredoc 写整文件即可绕过。已同步 SKILL.md 步骤 8/8b 与 runbook 坑表 A100。
+
+## 2026-12-25 单边休市日新增经验
+
+59. **编号核查脚本不识别三位数编号，已固化 A100 仍报「下一个可用 A100」（A101）**：`scripts/next_exp_id.py` 的 `PAT`/`SOLID` 正则为 `A(\d{1,2})(?!\d)`，遇到 `A100` 时 `A10` 后跟 `0` 被 `(?!\d)` 拒绝，A100 既不在「已固化」也不计入 ceiling，次日险些同号异物。执行：两处正则均改 `\d{1,3}` 支持 A100+，改后重跑报下一个可用 A101；继续遵守 A60「冲突告警人工复核」与「否定式编号引用不写具体号」纪律。已修脚本并同步 SKILL.md 步骤 9 与 runbook 坑表 A101。
+60. **单边休市日 A97「休市指数不预测不评分」与固定四指数图3/总表 schema 冲突（A102）**：12-25 A股开市、港股圣诞休市，图3 `gen3_images.data.py` 硬编码四指数行且 `build_charts.py` 对四指数全做 A72 区间硬校验，`append_row.py` 固定写 C–F 四列。执行：①MD 3.1 保留四指数行、休市指数开盘方向填「休市」且不写区间/置信度，3.2/3.4/第六节只列开市市场（第六节移除休市指数）；②图3 港股占位区间以实际昨收为中心对称、通过四项硬校验，`*_OPEN_DIR`/`*_SUP` 填「休市」，`HK_FOCUS` 显式写「恒指/恒科全天休市，不预测不计分（上方港股区间仅框架占位）」；③`append_row` 后把总表 E/F 列改为纯「休市」文本，N 列占位仅列开市指数、注明 14:15 正式版按下一开盘日开市指数填写；④次日复盘只统计开市指数，休市指数不入方向/覆盖率/评分。已同步 SKILL.md 步骤 7/8/10 与 runbook 坑表 A102。
