@@ -19,8 +19,9 @@ finalize_prev_day.py — 把「上一交易日预测」一次定稿并回填总�
 
 评分口径（固化，见 references/excel-spec.md 4.1/4.3；A41 统一了历史漂移）：
   单项：实际值落在预测区间内(含端点) = 1.0；预测方向与实际方向一致但出区间 = 0.5；方向相反 = 0
-  综合 /6 = 开盘总分÷2 + 收盘总分÷2 + 板块(0/0.5/1) + 个股(0/0.5/1)
-  方向由 *_pred_sign(-1/0/1) 与 sign(actual - prev_close) 机械比较，不做主观幅度判断。
+  综合 /(n+2) = 开盘总分÷2 + 收盘总分÷2 + 板块(0/0.5/1) + 个股(0/0.5/1)
+  其中 n = len(INDEXES)：两地同开 n=4 → /6；单边休市 n=2 → /4（A103，休市市场不入 INDEXES、
+  不计分、累计分母也不加）。方向由 *_pred_sign(-1/0/1) 与 sign(actual - prev_close) 机械比较。
 """
 import argparse
 import importlib.util
@@ -79,15 +80,18 @@ def compute(v):
         close_total += cs
         rows.append(dict(d, open_score=os_, open_mark=omark,
                          close_score=cs, close_mark=cmark))
+    n = len(v.INDEXES)              # A103：两地同开=4，单边休市=2
+    den_step = n + 2                # 大盘贡献 n 分 + 板块/个股各 1 分
     total = open_total / 2 + close_total / 2 + v.SECTOR_SCORE + v.STOCK_SCORE
     cum_num = v.CUM_NUM_BEFORE + total
-    cum_den = v.CUM_DEN_BEFORE + 6
+    cum_den = v.CUM_DEN_BEFORE + den_step
     return rows, open_total, close_total, total, cum_num, cum_den
 
 
 def summary(v, ot, ct, total):
-    return (f"{v.PREV_LABEL}：开盘{fmt(ot)}/4；收盘{fmt(ct)}/4；"
-            f"板块{fmt(v.SECTOR_SCORE)}、个股{fmt(v.STOCK_SCORE)}；综合{fmt(total)}/6")
+    n = len(v.INDEXES)
+    return (f"{v.PREV_LABEL}：开盘{fmt(ot)}/{n}；收盘{fmt(ct)}/{n}；"
+            f"板块{fmt(v.SECTOR_SCORE)}、个股{fmt(v.STOCK_SCORE)}；综合{fmt(total)}/{n + 2}")
 
 
 def status(v, ot, ct, total):
@@ -145,9 +149,10 @@ def snapshot_md(v, rows, ot, ct, total, cum_num, cum_den, status_text, summary_t
                  f"{d['close_pred'][0]}~{d['close_pred'][1]}（{d['close_pred_label']}） | "
                  f"{d['actual_close']} | {d['close_mark']} |")
     L.append("")
-    L.append(f"- **开盘 {fmt(ot)}/4、收盘 {fmt(ct)}/4、板块 {fmt(v.SECTOR_SCORE)}、"
-             f"个股 {fmt(v.STOCK_SCORE)} → 综合 {fmt(total)}/6**；"
-             f"累计 {fmt(v.CUM_NUM_BEFORE)}/{v.CUM_DEN_BEFORE} + {fmt(total)}/6 → "
+    n = len(v.INDEXES)
+    L.append(f"- **开盘 {fmt(ot)}/{n}、收盘 {fmt(ct)}/{n}、板块 {fmt(v.SECTOR_SCORE)}、"
+             f"个股 {fmt(v.STOCK_SCORE)} → 综合 {fmt(total)}/{n + 2}**；"
+             f"累计 {fmt(v.CUM_NUM_BEFORE)}/{v.CUM_DEN_BEFORE} + {fmt(total)}/{n + 2} → "
              f"**{cum_num}/{cum_den} ≈ {cum_num / cum_den * 100:.1f}%**。")
     L.append("")
     L.append(f"- **板块（{fmt(v.SECTOR_SCORE)}）**：{v.SECTOR_NOTE}")
@@ -201,9 +206,10 @@ def main():
               f"收 {d['actual_close']:>9} {d['close_mark']:<14} "
               f"(开{d['open_score']} 收{d['close_score']})")
     print("-" * 72)
-    print(f"  开盘 {fmt(ot)}/4　收盘 {fmt(ct)}/4　板块 {fmt(v.SECTOR_SCORE)}　"
-          f"个股 {fmt(v.STOCK_SCORE)}　→ 综合 {fmt(total)}/6")
-    print(f"  累计 {fmt(v.CUM_NUM_BEFORE)}/{v.CUM_DEN_BEFORE} + {fmt(total)}/6 "
+    n = len(v.INDEXES)
+    print(f"  开盘 {fmt(ot)}/{n}　收盘 {fmt(ct)}/{n}　板块 {fmt(v.SECTOR_SCORE)}　"
+          f"个股 {fmt(v.STOCK_SCORE)}　→ 综合 {fmt(total)}/{n + 2}")
+    print(f"  累计 {fmt(v.CUM_NUM_BEFORE)}/{v.CUM_DEN_BEFORE} + {fmt(total)}/{n + 2} "
           f"= {cum_num}/{cum_den} ≈ {cum_num / cum_den * 100:.1f}%")
     print(f"  G列摘要串(XLSX_PREV_RESULT)：{s}")
     print(f"  M列状态串：{st}")
