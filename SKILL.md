@@ -66,8 +66,9 @@ feifeiwang/stock-daily-report
    > **为什么需要这一步**：每个周末都有周六、周日两个休市日，第二天的「上一交易日」仍是同一个且第一天已定稿；无脑跑 `finalize_prev_day.py` 会被「M 列不含待验证」拒绝（报错退出），还可能重复联网搜索或人工覆写已回填行（A45）。
 
 1. **记下一开盘日**：`skip_day.py` / `holidays.py --next 3` 已打印（如 `2026-11-09 星期一 A股+港股同开`），写进本次运行日志。跨月时一并确认新月份目录（如 `202611`）会被自动创建。
-2. **预取上一交易日实际数据**（A27，**仅 `FINALIZE_THEN_LOG` 时执行**）：搜「次日早报 + 新华社港股通稿 + 行情表」≥2 源交叉（A30），把四指数实际开/收、板块/个股表现填进 `work/{日期}/prev_day_verify.py`（从 `templates/prev-day-verify.tpl.py` cp 来，A44）；表格骨架也可参照 `templates/prev-day-snapshot.md`，贴进 `references/runbook.md` 的运行日志。**隔了一两天再搜，搜索引擎更容易返回旧年份数据（A16）**，所以休市日顺手取最稳。**采集完立刻落盘 `work/{日期}/market-data.md`（A37）**，防止会话压缩丢失数字。
+2. **预取上一交易日实际数据**（A27，**仅 `FINALIZE_THEN_LOG` 时执行**）：搜「次日早报 + 新华社港股通稿 + 行情表」≥2 源交叉（A30），把**开市指数**（单边休市日只列开市市场两指数，A97/A103）的实际开/收、板块/个股表现填进 `work/{日期}/prev_day_verify.py`（从 `templates/prev-day-verify.tpl.py` cp 来，A44）；表格骨架也可参照 `templates/prev-day-snapshot.md`，贴进 `references/runbook.md` 的运行日志。**隔了一两天再搜，搜索引擎更容易返回旧年份数据（A16）**，所以休市日顺手取最稳。**采集完立刻落盘 `work/{日期}/market-data.md`（A37）**，防止会话压缩丢失数字。
 3. **核对并一次定稿**（A29，**仅 `FINALIZE_THEN_LOG` 时执行**）：把**板块与个股也核完**，直接给出综合分，**不要留"待下一交易日核对"**——下一交易日 07:30 要出报告，时间最紧、核对质量最差。个股核对走 A31 的两条捷径。**用 `scripts/finalize_prev_day.py` 一键算分 + 回填 + 出快照**（A44）：`cp templates/prev-day-verify.tpl.py work/{日期}/prev_day_verify.py` → **只改这一个文件的数字/文字** → `python3 scripts/finalize_prev_day.py --repo <仓库绝对路径> --values work/{日期}/prev_day_verify.py --snapshot-out work/{日期}/runbook-snapshot.md`（可先加 `--dry-run` 试算）。脚本会机械算分（A41）、校验总表末行日期与「待验证」状态、**只写 M 列 + 置绿底 `FFE2F0D9`、G 列绝对不动**（A34/A42），并生成可直接贴进 runbook 的定稿快照 + 打印下一交易日 `XLSX_PREV_RESULT` 摘要串。
+   > **单边休市日定稿口径（A103，2026-12-26 固化）**：`finalize_prev_day.py` 已按 `n = len(INDEXES)` 自适应——值表 `INDEXES` **只列开市指数**，两地同开 n=4 → 摘要 `/4`、综合 `/6`、累计分母 `+6`；单边休市 n=2 → 摘要 `/2`、综合 `/4`、累计分母 `+4`，与 A97「休市指数不预测不评分」一致。`CUM_NUM_BEFORE/CUM_DEN_BEFORE` 仍取上次定稿/常规日志的 A71 权威累计值。
    > **G 列语义红线（A42，2026-11-07 修正）**：G 列是「该行自己的上一交易日结果」，休市日回填**只改 M 列**；本节旧版写的「G 列写 `MM-DD：…`」是 A34 之前的过时口径，照做会把 G 列覆写成该行自身结果，正是 11-04 踩过的坑（A34）。
    > 回填后提示下一交易日：**`--prev-result` 不再生效**（上一行已非「待验证」），改用 `day.json` 的 `XLSX_PREV_RESULT` 写摘要串（脚本已打印，照抄即可）。
 4. **写运行日志 + 推送**：runbook 追加当日 `SKIP` 条目（**用 `skip_day.py --log-out` 生成的骨架**，补「本轮增量」一段即可；日期 + 判定输出 + `ACTION` + 下一开盘日 + 定稿快照/或「已定稿沿用」），把 `SKILL.md`/`references/*`/`scripts/*`/`templates/*` 与总表的改动一并 `gh_sync.py push`。`SKIP_ONLY` 时总表零改动，推送清单里不要带总表。
@@ -193,7 +194,7 @@ feifeiwang/stock-daily-report
 | `scripts/precheck_intervals.py` | **出图前区间硬预检（A62）**：读 `day_values.py` 的 VALS 或 `day.json`，一次打印四指数 收盘宽/开盘宽/全天宽/全天包含 + 开盘符号（供 A41 pred_sign 参考），规则与 `build_charts.py validate()` 完全一致、违规退出码 1；`--values` / `--data` 双通道。把四项硬校验从「渲染阶段」前移到「填完值表、出图之前」，避免改数字来回重跑渲染 |
 | `scripts/build_charts.py` | day.json → 三张 JPG（区间校验 → 渲染 → 测高 → 转 JPG） |
 | `scripts/append_row.py` | 总表追加当日行 + 回填上一日结果 + 查重 |
-| `scripts/finalize_prev_day.py` | **休市日/次日定稿一条龙**（A44）：纯值表 → 机械算分（A41）→ 只回填 M 列 + 绿底（G 列不动，A42）→ 生成可贴 runbook 的快照 md → 打印下一交易日 `XLSX_PREV_RESULT`；自带日期/状态校验与 `--dry-run` |
+| `scripts/finalize_prev_day.py` | **休市日/次日定稿一条龙**（A44/A103）：纯值表 → 机械算分（A41，按 `len(INDEXES)` 自适应 n=4→/6、n=2→/4）→ 只回填 M 列 + 绿底（G 列不动，A42）→ 生成可贴 runbook 的快照 md → 打印下一交易日 `XLSX_PREV_RESULT`；自带日期/状态校验与 `--dry-run` |
 | `scripts/direction_audit.py` | A97，只读核算两版方向、覆盖率、区间和误差，明示概率另算 Brier。 |
 | `scripts/next_exp_id.py` | **经验编号核查**（A60）：扫描 runbook 坑表 + pitfalls + SKILL + 总表 N 列，输出已固化 / 已预留 / 下一个可用编号 + 冲突告警；`--json` 供脚本消费。**杜绝跨流程同号异物** |
 | `scripts/skip_day.py` | **休市日幂等守卫**（A45）：一条命令判交易日 + 读总表末行是否已定稿 → 输出 `VERDICT` / `FINALIZE_STATE` / `ACTION` / `XLSX_PREV_RESULT` / 月份目录，并用 `templates/skip-day-log.tpl.md` 生成日志骨架；`--date` 可回放任意日，`TRADE`/`PENDING`/`ALREADY_FINALIZED`/`MISMATCH` 四分支均自带校验。**杜绝连续休市日重复采集、重复回填、覆写已定稿行** |
