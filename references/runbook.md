@@ -2,6 +2,18 @@
 
 > **两次预测先读 [A97 涨跌预测与复盘](forecast-guide.md)**。早报先用实际昨收独立判断，收盘前先估尾盘再估隔夜。都要锁定高开与收涨两个概率。MD 第六节和正式 N 列分别保留七列明细。复盘运行 `python3 scripts/direction_audit.py --repo . --by-index`。历史日志中由个案推出的固定方向、幅度和缓冲只作候选，数据核验和操作规程照旧。
 
+### 2027-01-02 休市日（星期六·周末）— SKIP，未生成任何报告；ACTION=SKIP_ONLY；无新增 A 编号；沿用 12-31 定稿 综合2.75/6、累计162.25/328≈49.5%
+
+- **交易日判定**：`python3 scripts/skip_day.py --repo /tmp/sdr --date 2027-01-02 --next 3 --log-out /workspace/stock-daily-report-tool/work/2027-01-02/runbook-entry.md` → `2027-01-02 A股=休市 港股=休市（A股：周末休市）（港股：周末休市）` → `VERDICT=SKIP`；`NEXT_OPEN=2027-01-04 星期一（A股+港股同开）`（其后 01-05、01-06 均同开）。
+- **幂等判定（A45）**：`PREV_MARKET_DAY=2026-12-31`，末行 `LAST_ROW=51`/`LAST_DATE=2026-12-31`/`LAST_M=已验证：开盘3.5/4；收盘0/4；板块0.5、个股0.5；综合2.75/6` → `FINALIZE_STATE=ALREADY_FINALIZED` → **`ACTION=SKIP_ONLY`**；`MONTH_DIR=股票预测/202701`、`MONTH_EXISTS=no` → 本轮照 A110 不建 202701 目录、不归档任何文件。
+- **本次不产出（SKIP_ONLY）**：不写 MD、不出三图、不追加总表行、**总表零改动**（推送清单不含总表）、不建日期文件、不调 `append_row`/`finalize_prev_day`/`build_charts` 出正式图。
+- **拉取与 token（A92/A95 复用，一次到位）**：`/tmp/sdr` 旧 clone 为 stale/dirty（git log 停在 12-29，A80 伴生假象），动手前用 curl 子进程逐文件拉 Contents API 刷新远端 总表(136187B, md5 bfb02128)/runbook(527322B)/SKILL(74485B)/pitfalls(45784B) 并回验；`/tmp/gh_tok.txt` 93 字符、`curl -4 /user`=200/login=feifeiwang，凭据值未进日志/命令参数/仓库。
+- **出图链路健康预检（休市日可选增强②）**：`cp templates/day_values.tpl.py day_values.py` → `make_day_json --stage chart`（121 键）→ `build_charts` 用样例值（2026-11-06）出三图，测高「全部通过」、三图 1080×1920 正常，仅留 `work/2027-01-02/`，不归档不推送；沙箱 weasyprint/中文字体依赖齐全。
+- **周末消息面预取（可选增强①）留待 2027-01-03（周日·长间隔末日）**：按 `templates/weekend-gap-prefetch.md` 的节奏，在间隔最后一天做 7 组预取并交接待周一 07:30；本轮（周六）只登记、不重复搜，省 token。
+- **编号**：无新经验，未占用新 A 编号（A60/A101）。
+- **推送**：仅 `references/runbook.md` 本条日志。
+- **收尾**：`send_automation_result` 回报「今日休市未生成报告 + 下一开盘日 2027-01-04 星期一」。
+
 ### 2027-01-01 休市日（星期五·元旦）— SKIP，未生成任何报告；ACTION=FINALIZE_THEN_LOG；固化 A110（年末/跨年稿件日期错位 + 跨年首日 SKIP 不建新月份目录）；定稿 12-31 开盘3.5/4+收盘0/4 综合2.75/6、累计162.25/328≈49.5%
 
 - **交易日判定**：`python3 scripts/skip_day.py --repo /tmp/sdr --date 2027-01-01 --next 3 --log-out /workspace/stock-daily-report-tool/work/2027-01-01/runbook-entry.md` → `2027-01-01 A股=休市 港股=休市（A股：法定节假日）（港股：香港公众假期）` → `VERDICT=SKIP`；下一开盘日 **2027-01-04（星期一，A股+港股同开）**；`MONTH_DIR=股票预测/202701`、`MONTH_EXISTS=no` → **本轮不建 202701 目录、不归档任何日期文件**（A110）。
